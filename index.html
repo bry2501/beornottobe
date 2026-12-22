@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>E-Prime Checker</title>
-<meta name="claude:search" content="E-Prime Checker: a writing tool that marks every form of the verb to be in pasted text or an opened document, colored by the job it does (identity, predication, passive voice and so on). Click a mark to see the reason and rewrite the sentence in place. Styled as an early-1990s windowed desktop with grey bevelled windows. Also known as a to-be verb checker or E-Prime editor.">
+<meta name="claude:search" content="E-Prime Checker: a writing tool that marks every form of the verb to be in pasted text or an opened document, colored by the job it does (identity, predication, passive voice and so on). Click a mark to see the reason and rewrite the sentence in place, by hand or from three AI suggestions. Styled as an early-1990s windowed desktop with grey bevelled windows. Also known as a to-be verb checker or E-Prime editor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Arimo:ital,wght@0,400;0,700;1,400&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
@@ -25,7 +25,6 @@
       <button type="button" id="helpBtn"><u>H</u>elp</button>
     </div>
     <div class="body">
-      <p>Paste text or open a document. Every form of <em>to be</em> gets marked on the proof, colored by the job it does in the sentence. Click a mark for the reason and a way to rewrite it.</p>
       <div class="ledger">
         <dl class="score">
           <div><dt>Violations</dt><dd id="sViol">0</dd></div>
@@ -67,7 +66,7 @@
     <div class="body">
       <p>Open a mark type to see what it does to a sentence and several ways to rewrite it.</p>
       <div id="keyList"></div>
-      <p class="fine">Detection runs in your browser; nothing leaves the page. The checker reads grammar from word patterns, so treat the category as a strong hint. Dashed marks mean an ’s that could stand for <em>is</em>, <em>has</em>, or possession, or <em>being</em> used as a noun; check those by eye.</p>
+      <p class="fine">Detection runs in your browser; nothing leaves the page<span id="aiNote" hidden> unless you click AI suggestions, which sends that sentence and the ones beside it to Claude</span>. The checker reads grammar from word patterns, so treat the category as a strong hint. Dashed marks mean an ’s that could stand for <em>is</em>, <em>has</em>, or possession, or <em>being</em> used as a noun; check those by eye.</p>
     </div>
   </section>
 </main>
@@ -75,6 +74,7 @@
 <script src="analyzer.js"></script>
 <script src="content.js"></script>
 <script src="docreaders.js"></script>
+<script src="ai.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

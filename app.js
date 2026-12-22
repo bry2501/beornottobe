@@ -99,10 +99,12 @@
 
   /* ---------- Pop-up ---------- */
 
-  let note = null, noteMark = null;
+  let note = null, noteMark = null, asking = null; // asking: the AI request in progress
 
   function closeNote(refocus) {
     if (!note) return;
+    if (asking) asking.abort();
+    asking = null;
     note.remove();
     noteMark.classList.remove('active');
     if (refocus && noteMark.isConnected) noteMark.focus({ preventScroll: true });
@@ -145,6 +147,7 @@
         <p><b>Try:</b> ${esc(type.fix)}</p>
         <p class="sunken"><s>${esc(type.example[0])}</s><br>${esc(type.example[1])}</p>
         <div class="row">
+          ${EPrimeAI.available ? '<button type="button" class="btn" data-do="ai"><b>AI suggestions</b></button>' : ''}
           <button type="button" class="btn" data-do="edit">Rewrite this sentence</button>
           <button type="button" class="btn" data-do="more">More ways to rewrite ↓</button>
         </div>
@@ -153,6 +156,7 @@
     note.querySelector('.x').onclick = () => closeNote(true);
     note.querySelector('[data-do=more]').onclick = () => { closeNote(); openHelp(h.category); };
     note.querySelector('[data-do=edit]').onclick = () => openEditor(h);
+    if (EPrimeAI.available) note.querySelector('[data-do=ai]').onclick = e => { e.stopPropagation(); openEditor(h); askAI(h); }; // stop: the editor's own handler would ask twice
     placeNote();
     if (focusNote) note.focus({ preventScroll: true });
     updatePos();
@@ -163,13 +167,15 @@
     const drafts = EPrime.drafts(state.text, state.result, h);
     const body = note.querySelector('.body');
     body.innerHTML = `
+      <section id="ai" hidden></section>
       <label for="draft"><b>Rewrite this sentence</b></label>
       <textarea id="draft" spellcheck="true">${esc(original)}</textarea>
-      ${drafts.length ? `<div class="row"><span>Swap in:</span>${drafts.map((d, k) => `<button type="button" class="btn" data-k="${k}">${esc(d.verb)}</button>`).join('')}</div>
-      <p class="fine">Swaps give you a rough start. Check that the sentence still says what you mean.</p>` : ''}
+      ${drafts.length ? `<div class="row swaps"><span>Swap in:</span>${drafts.map((d, k) => `<button type="button" class="btn" data-k="${k}">${esc(d.verb)}</button>`).join('')}</div>
+      <p class="fine swaps">Swaps give you a rough start. Check that the sentence still says what you mean.</p>` : ''}
       <p class="fine" id="draftStatus" role="status"></p>
       <div class="row">
         <button type="button" class="btn" data-do="replace">Replace in manuscript</button>
+        ${EPrimeAI.available ? '<button type="button" class="btn" data-do="ai">AI suggestions</button>' : ''}
         <button type="button" class="btn" data-do="cancel">Cancel</button>
       </div>`;
     const draft = $('draft');
@@ -185,6 +191,12 @@
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.k) { draft.value = drafts[b.dataset.k].sentence; check(); }
+      if (b.dataset.pick) {
+        draft.value = b.dataset.pick;
+        body.querySelectorAll('[data-pick]').forEach(x => x.setAttribute('aria-pressed', x === b));
+        check();
+      }
+      if (b.dataset.do === 'ai') askAI(h);
       if (b.dataset.do === 'cancel') closeNote(true);
       if (b.dataset.do === 'replace') {
         const at = proof.scrollTop;
@@ -198,6 +210,42 @@
     check();
     placeNote();
     draft.focus({ preventScroll: true });
+    note.scrollIntoView({ block: 'nearest', behavior: scrollMode() });
+  }
+
+  async function askAI(h, avoid = []) {
+    const { text, result } = state, range = r => (r ? text.slice(r.start, r.end) : '');
+    const mine = note, box = $('ai'), ctl = new AbortController();
+    if (asking) asking.abort();
+    asking = ctl;
+    note.querySelectorAll('.swaps, .row [data-do=ai]').forEach(el => { el.hidden = true; });
+    box.hidden = false;
+    box.innerHTML = '<b>AI suggestions</b><p class="fine" role="status">Claude is thinking. This can take up to a minute…</p>';
+    placeNote();
+    const foot = (label, prior) => {
+      const again = document.createElement('button');
+      Object.assign(again, { type: 'button', className: 'btn', textContent: label });
+      again.onclick = e => { e.stopPropagation(); askAI(h, prior); };
+      box.append(again);
+      if (!EPrimeAI.available) again.remove();
+    };
+    try {
+      const found = await EPrimeAI.suggest({
+        sentence: range(result.ranges[h.sentence]),
+        before: range(result.ranges[h.sentence - 1]), after: range(result.ranges[h.sentence + 1]),
+        word: h.text, job: TYPES[h.category].name, avoid,
+      }, ctl.signal);
+      if (note !== mine || asking !== ctl) return;
+      box.innerHTML = `<b>AI suggestions</b><p class="fine" role="status">Pick one to put it in the box below. Check that it still says what you mean.</p>
+        <ol>${found.map(f => `<li><button type="button" class="btn pick" aria-pressed="false" data-pick="${esc(f.text)}">${esc(f.text)}${f.how ? `<small>${esc(f.how)}</small>` : ''}</button></li>`).join('')}</ol>`;
+      foot('Suggest 3 more', [...avoid, ...found.map(f => f.text)]);
+    } catch (e) {
+      if (note !== mine || asking !== ctl) return;
+      box.innerHTML = `<b>AI suggestions</b><p class="fine err" role="status">${esc(e.message)}</p>`;
+      foot('Try again', avoid);
+    }
+    asking = null;
+    placeNote();
     note.scrollIntoView({ block: 'nearest', behavior: scrollMode() });
   }
 
@@ -356,6 +404,7 @@
 
   /* ---------- Start ---------- */
 
+  EPrimeAI.ready.then(() => { $('aiNote').hidden = !EPrimeAI.available; });
   const saved = load('text');
   if (saved && saved.trim()) src.value = saved;
   else { src.value = SAMPLE; setStatus('Showing a sample. Paste your own text to replace it.'); }
