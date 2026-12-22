@@ -301,7 +301,6 @@
     clearTimeout(timer);
     timer = setTimeout(run, 180);
   });
-  $('sampleBtn').onclick = () => setText(SAMPLE, 'Sample loaded. Undo brings your text back.');
   $('clearBtn').onclick = () => { setText('', 'Cleared. Undo brings your text back.'); src.focus(); };
   $('undoBtn').onclick = () => {
     src.value = state.undo.pop();
@@ -339,7 +338,6 @@
     });
     return lines.join('\n');
   }
-  $('copyBtn').onclick = () => copy(src.value, 'Text copied');
   $('reportBtn').onclick = () => { run(); copy(report(), 'Report copied: each marked sentence with its categories'); };
 
   /* ---------- Opening documents ---------- */
