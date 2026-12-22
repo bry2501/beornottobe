@@ -9,7 +9,7 @@
       why: 'Equates a thing with a label or class. Korzybski’s “is of identity”: the word stands in for the whole person or thing.',
       fix: 'Say what you observed, or own the classification.',
       example: ['He is a liar.', 'He lied to me about the invoice.'],
-      about: 'Links a subject to a noun, a name, or a group as if that label captured the whole thing. “Sam is a procrastinator” turns one pattern of behavior into who Sam is. This use, the “is of identity,” drew the most criticism from general semantics. It also covers definitions and classifications, such as “a whale is a mammal”.',
+      about: 'Links a subject to a noun, a name, or a group as if that label captured the whole thing. “Sam is a procrastinator” turns one pattern of behavior into who Sam is. This use, the “is of identity,” drew the most criticism from general semantics. It also covers classifications and definitions.',
       rewrites: [
         ['Describe the behavior', 'Replace the label with what actually happened.', 'Sam is a procrastinator.', 'Sam put off the report until Friday.'],
         ['Own the label', 'Show that a person made the classification.', 'This book is a masterpiece.', 'I rank this book among the best I have read.'],
@@ -64,7 +64,7 @@
     },
     progressive: {
       name: 'Progressive auxiliary',
-      why: 'Be as a helper verb for an ongoing action: is running, was writing.',
+      why: 'Be as a helper verb for an ongoing action.',
       fix: 'Use the simple tense, or add “currently” or “keeps.”',
       example: ['She is writing a novel.', 'She writes novels; she has a draft underway.'],
       about: 'Uses “be” as a helper for an action in progress: “is running,” “was writing,” “have been working.” The helper makes no claim about identity, but strict E-Prime still bans it. Most sentences lose little by dropping it.',
@@ -78,7 +78,7 @@
     },
     passive: {
       name: 'Passive voice',
-      why: 'Be + past participle hides who acted. Also catches participle adjectives: is tired, is based.',
+      why: 'Be + past participle hides who acted. Also catches participle adjectives.',
       fix: 'Name the actor and make it the subject.',
       example: ['Mistakes were made.', 'We made mistakes.'],
       about: 'Uses “be” with a past participle: “was written,” “were made,” “is based.” The subject receives the action, and the person who did it often disappears, as in “mistakes were made.” This mark also catches participle adjectives like “is tired” or “is interested,” which behave like predication.',
@@ -86,7 +86,7 @@
         ['Name the actor', 'Put whoever acted first.', 'The report was written in May.', 'Dana wrote the report in May.'],
         ['Use a stand-in actor', 'someone, people, we, the team', 'The window was broken.', 'Someone broke the window.'],
         ['Use a verb that needs no actor', 'closes, opens, sold out, ended', 'The store is closed at 9.', 'The store closes at 9.'],
-        ['Use an informal “get”', 'Legal in E-Prime, but casual.', 'He was fired.', 'He got fired.'],
+        ['Use “get”', 'Legal in E-Prime, but casual.', 'He was fired.', 'He got fired.'],
         ['Flip the feeling', 'For participle adjectives.', 'I am interested in history.', 'History interests me.'],
         ['Replace “is based”', 'operates, draws on, grows out of', 'The film is based on a true story.', 'The film draws on a true story.'],
       ],
@@ -106,7 +106,7 @@
       ],
     },
     watch: {
-      name: 'Stand-in, not a violation',
+      name: 'Stand-in',
       why: 'Seems, becomes, and remains follow the rule but can carry the same identity claim.',
       fix: 'Check whether the sentence still labels a person or thing.',
       example: ['He remains a failure.', 'He has not yet passed the exam.'],
@@ -120,7 +120,7 @@
     },
   };
 
-  const SAMPLE = `SAMPLE TEXT: replace with your own
+  const SAMPLE = `SAMPLE TEXT
 
 Our new clinic is the best in the region. The staff is friendly, and the waiting room is never crowded. There are three locations, and each one is open on weekends.
 
