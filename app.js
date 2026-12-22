@@ -147,9 +147,9 @@
         <p><b>Try:</b> ${esc(type.fix)}</p>
         <p class="sunken"><s>${esc(type.example[0])}</s><br>${esc(type.example[1])}</p>
         <div class="row">
-          ${EPrimeAI.available ? '<button type="button" class="btn" data-do="ai"><b>AI suggestions</b></button>' : ''}
           <button type="button" class="btn" data-do="edit">Rewrite this sentence</button>
           <button type="button" class="btn" data-do="more">More ways to rewrite ↓</button>
+          ${EPrimeAI.available ? '<button type="button" class="btn" data-do="ai">AI</button>' : ''}
         </div>
       </div>`;
     proofWin.appendChild(note);
@@ -175,8 +175,8 @@
       <p class="fine" id="draftStatus" role="status"></p>
       <div class="row">
         <button type="button" class="btn" data-do="replace">Replace in manuscript</button>
-        ${EPrimeAI.available ? '<button type="button" class="btn" data-do="ai">AI suggestions</button>' : ''}
         <button type="button" class="btn" data-do="cancel">Cancel</button>
+        ${EPrimeAI.available ? '<button type="button" class="btn" data-do="ai">AI</button>' : ''}
       </div>`;
     const draft = $('draft');
     const check = () => {
