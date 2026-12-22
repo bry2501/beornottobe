@@ -327,7 +327,7 @@
   function report() {
     const { text, result } = state, bad = counted(result);
     const lines = [
-      `E-Prime report (${state.mode === 'strict' ? 'strict' : 'identity + predication only'})`,
+      `E-Prime report: ${state.mode === 'strict' ? 'strict' : 'identity + predication only'}`,
       `Violations: ${bad.length}   Clean sentences: ${$('sClean').textContent}   Words: ${result.words}`,
     ];
     result.ranges.forEach((r, i) => {
@@ -335,7 +335,7 @@
       if (!hits.length) return;
       let out = '', last = r.start;
       for (const h of hits) { out += text.slice(last, h.start) + `[${h.text}]`; last = h.end; }
-      lines.push('', out + text.slice(last, r.end), ...hits.map(h => `  - ${h.text}: ${TYPES[h.category].name}${h.confidence === 'maybe' ? ' (check by eye)' : ''}`));
+      lines.push('', out + text.slice(last, r.end), ...hits.map(h => `  - ${h.text}: ${TYPES[h.category].name}${h.confidence === 'maybe' ? ', check by eye' : ''}`));
     });
     return lines.join('\n');
   }
@@ -406,7 +406,7 @@
 
   EPrimeAI.ready.then(() => { $('aiNote').hidden = !EPrimeAI.available; });
   const saved = load('text');
-  if (saved && saved.trim()) src.value = saved;
+  if (saved && saved.trim()) src.value = saved.replace(/^SAMPLE TEXT \(replace with your own\)/, 'SAMPLE TEXT: replace with your own'); // sample saved by an older version
   else { src.value = SAMPLE; setStatus('Showing a sample. Paste your own text to replace it.'); }
   run();
 })();

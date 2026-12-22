@@ -8,7 +8,7 @@ Download the files and double-click `index.html`. It needs no install and no ser
 
 - Paste text, or open or drop a `.txt`, `.md`, `.docx`, `.pdf` or `.html` file.
 - Click a mark for the reason and a fix. **Rewrite this sentence** lets you edit it on the spot, with a live check, and put it back in the manuscript.
-- **AI suggestions** (only when opened as a Claude artifact) offers three rewrites of the sentence. Clicking it sends that sentence and its neighbors to Claude, on your own account.
+- **AI suggestions** offers three rewrites of the sentence. It appears only when the checker runs as a Claude artifact. Clicking it sends that sentence and its neighbors to Claude, on your own account.
 - **Undo** reverses Clear, Load sample, opening a file, and sentence replacements. While typing, use Ctrl+Z or Cmd+Z as usual.
 - **Copy report** lists each marked sentence with its categories.
 

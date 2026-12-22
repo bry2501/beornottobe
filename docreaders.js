@@ -120,7 +120,7 @@
       // A sentence can run across the page break.
       text += (text && /[^.!?:]$/.test(text) && /^\p{Ll}/u.test(page) ? ' ' : '\n\n') + page;
     }
-    if (!text.trim()) throw new Error('That PDF has no selectable text (it may be a scan). Paste the text instead.');
+    if (!text.trim()) throw new Error('That PDF has no selectable text. It may be a scan. Paste the text instead.');
     return text;
   }
 
