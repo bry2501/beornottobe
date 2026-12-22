@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Prime Checker</title>
+<meta name="claude:search" content="E-Prime Checker: a writing tool that marks every form of the verb to be in pasted text or an opened document, colored by the job it does (identity, predication, passive voice and so on). Click a mark to see the reason and rewrite the sentence in place. Styled as an early-1990s windowed desktop with grey bevelled windows. Also known as a to-be verb checker or E-Prime editor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Arimo:ital,wght@0,400;0,700;1,400&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+  <section class="win" aria-labelledby="appTitle">
+    <header class="titlebar"><h1 id="appTitle">E-Prime Checker</h1></header>
+    <div class="menubar">
+      <input type="file" id="file" accept=".txt,.md,.markdown,.text,.docx,.pdf,.html,.htm" hidden>
+      <button type="button" id="openBtn"><u>O</u>pen document…</button>
+      <button type="button" id="sampleBtn">Load <u>s</u>ample</button>
+      <button type="button" id="clearBtn"><u>C</u>lear</button>
+      <button type="button" id="undoBtn" disabled><u>U</u>ndo</button>
+      <button type="button" id="copyBtn">Copy <u>t</u>ext</button>
+      <button type="button" id="reportBtn">Copy <u>r</u>eport</button>
+      <button type="button" id="helpBtn"><u>H</u>elp</button>
+    </div>
+    <div class="body">
+      <p>Paste text or open a document. Every form of <em>to be</em> gets marked on the proof, colored by the job it does in the sentence. Click a mark for the reason and a way to rewrite it.</p>
+      <div class="ledger">
+        <dl class="score">
+          <div><dt>Violations</dt><dd id="sViol">0</dd></div>
+          <div><dt>Clean sentences</dt><dd id="sClean">–</dd></div>
+          <div><dt>Words</dt><dd id="sWords">0</dd></div>
+        </dl>
+        <fieldset><legend>Mark types (click to show or hide)</legend><div class="row" id="chips"></div></fieldset>
+      </div>
+      <fieldset class="row rules"><legend>Rule set</legend>
+        <div class="row" role="group" aria-label="Rule set">
+          <button class="btn" type="button" data-mode="strict">Strict E-Prime</button>
+          <button class="btn" type="button" data-mode="core">Identity + predication only</button>
+        </div>
+        <label><input type="checkbox" id="watchToggle"> Also flag stand-ins (seems, becomes, remains)</label>
+      </fieldset>
+    </div>
+  </section>
+
+  <div class="desk">
+    <section class="win" id="srcWin" aria-labelledby="srcTitle">
+      <header class="titlebar"><h2 id="srcTitle">MANUSCRIPT.TXT</h2></header>
+      <textarea id="src" spellcheck="true" aria-label="Text to check"></textarea>
+      <p class="statusbar" id="status" role="status">Paste, type, or drop a .txt, .md, .docx, .pdf or .html file</p>
+    </section>
+    <section class="win" id="proofWin" aria-labelledby="proofTitle">
+      <header class="titlebar"><h2 id="proofTitle">PROOF.TXT</h2></header>
+      <div class="toolrow">
+        <button class="btn" id="prevBtn" type="button" aria-label="Previous mark">◄ Prev</button>
+        <span id="pos">0 / 0</span>
+        <button class="btn" id="nextBtn" type="button" aria-label="Next mark">Next ►</button>
+      </div>
+      <div id="proof" tabindex="0" role="region" aria-label="Text with every form of to be marked"></div>
+      <p class="statusbar" id="proofStatus" role="status"></p>
+    </section>
+  </div>
+
+  <section class="win" id="help" aria-labelledby="helpTitle">
+    <header class="titlebar"><h2 id="helpTitle">Help: What each mark means</h2></header>
+    <div class="body">
+      <p>Open a mark type to see what it does to a sentence and several ways to rewrite it.</p>
+      <div id="keyList"></div>
+      <p class="fine">Detection runs in your browser; nothing leaves the page. The checker reads grammar from word patterns, so treat the category as a strong hint. Dashed marks mean an ’s that could stand for <em>is</em>, <em>has</em>, or possession, or <em>being</em> used as a noun; check those by eye.</p>
+    </div>
+  </section>
+</main>
+<noscript>This checker needs JavaScript. Turn it on and reload the page.</noscript>
+<script src="analyzer.js"></script>
+<script src="content.js"></script>
+<script src="docreaders.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

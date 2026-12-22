@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Prime Checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Arimo:ital,wght@0,400;0,700;1,400&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Layout: a proofreader's desk — manuscript on the left, marked-up proof on the right, a ledger of marks across the top. */
+:root {
+  /* Layout: an early windowed desktop — pale dithered desktop, grey bevelled windows with navy title bars, white document areas, 16-colour marks. */
+  --paper: #f4f4f4;
+  --dither: #dcdcdc;
+  --face: #c0c0c0;
+  --hi: #ffffff;
+  --lo: #808080;
+  --dk: #000000;
+  --sheet: #ffffff;
+  --ink: #000000;
+  --muted: #404040;
+  --rule: #000000;
+  --hair: #808080;
+  --title: #000080;
+  --title-off: #808080;
+  --accent: #000080;
+  --accent-ink: #ffffff;
+
+  --c-identity: #c00000;
+  --c-predication: #c06a00;
+  --c-existence: #008080;
+  --c-location: #008000;
+  --c-progressive: #0000d0;
+  --c-passive: #800080;
+  --c-modal: #808000;
+  --c-watch: #808080;
+  --mark-mix: 24%;
+
+  --f-display: "Pixelify Sans", "MS Sans Serif", Tahoma, sans-serif;
+  --f-read: "Courier Prime", "Courier New", monospace;
+  --f-ui: "Arimo", "MS Sans Serif", Tahoma, Arial, sans-serif;
+  --f-mono: "Courier Prime", "Courier New", monospace;
+  --f-pix: "Pixelify Sans", "MS Sans Serif", Tahoma, sans-serif;
+  --out: inset -1px -1px var(--dk), inset 1px 1px var(--hi), inset -2px -2px var(--lo), inset 2px 2px #dfdfdf;
+  --in: inset -1px -1px var(--hi), inset 1px 1px var(--lo), inset -2px -2px #dfdfdf, inset 2px 2px var(--dk);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font-family: var(--f-ui); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-inline: 16px; padding-block: 28px 56px; display: grid; gap: 22px; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.05; margin: 0; letter-spacing: -0.01em; }
+.strike { position: relative; }
+.strike::after { content: ""; position: absolute; left: -2px; right: -2px; top: 50%; height: 2px; background: var(--c-identity); transform: rotate(-4deg); border-radius: 2px; }
+.lede { margin: 6px 0 0; color: var(--muted); max-width: 62ch; text-wrap: pretty; }
+.eyebrow { font: 500 11px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { font: 500 13.5px/1 var(--f-ui); padding: 9px 13px; border-radius: 7px; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); cursor: pointer; display: inline-flex; gap: 7px; align-items: center; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn svg { width: 15px; height: 15px; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; padding: 3px; background: var(--sheet); gap: 2px; }
+.seg button { font: 500 13px/1 var(--f-ui); border: 0; background: transparent; color: var(--muted); padding: 7px 11px; border-radius: 5px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+label.check { display: inline-flex; gap: 7px; align-items: center; font-size: 13.5px; color: var(--muted); cursor: pointer; }
+label.check input { accent-color: var(--accent); width: 15px; height: 15px; }
+
+/* Ledger */
+.ledger { display: grid; grid-template-columns: auto 1fr; gap: 14px 22px; align-items: center; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.score { display: flex; gap: 20px; flex-wrap: wrap; }
+.stat { display: grid; gap: 3px; }
+.stat b { font: 400 1.7rem/1 var(--f-display); font-variant-numeric: tabular-nums; }
+.stat span { font: 500 10.5px/1.2 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.chip { --c: var(--muted); font: 500 12.5px/1 var(--f-ui); display: inline-flex; gap: 7px; align-items: center; padding: 7px 10px 7px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 10%, transparent); color: var(--ink); cursor: pointer; }
+.chip i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.chip em { font-style: normal; font-family: var(--f-mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+.chip[aria-pressed="false"] { opacity: .45; background: transparent; }
+.chip[aria-pressed="false"] i { background: transparent; border: 1.5px solid var(--c); }
+.chip.dim { opacity: .5; }
+@media (max-width: 760px) { .ledger { grid-template-columns: 1fr; } .chips { justify-content: flex-start; } }
+
+/* Desk */
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; }
+@media (max-width: 860px) { .desk { grid-template-columns: minmax(0, 1fr); } textarea#src { min-height: 240px; } .proof-wrap { min-height: 300px; } }
+.pane { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; display: flex; flex-direction: column; min-width: 0; }
+.pane-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+.pane-head .nav { display: flex; gap: 6px; align-items: center; }
+.pane-head .nav .btn { padding: 6px 9px; font-size: 12.5px; }
+.pos { font: 500 12px/1 var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: center; }
+textarea#src { flex: 1; min-height: 460px; resize: vertical; border: 0; background: transparent; color: var(--ink); font: 400 16px/1.7 var(--f-read); padding: 16px 18px; border-radius: 0 0 10px 10px; }
+textarea#src:focus { outline: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
+.drop-on textarea#src { box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.proof-wrap { position: relative; flex: 1; min-height: 460px; }
+#proof { font: 400 16.5px/1.85 var(--f-read); padding: 16px 20px 28px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 78vh; overflow-y: auto; }
+#proof:empty::before { content: "Paste text or open a document to see it marked up here."; color: var(--muted); font-style: italic; }
+
+mark.ep { background: color-mix(in srgb, var(--c) var(--mark-mix), transparent); color: inherit; border-bottom: 2px solid var(--c); border-radius: 3px 3px 0 0; padding: 0 1px; cursor: pointer; }
+mark.ep:hover, mark.ep.active { background: color-mix(in srgb, var(--c) 42%, transparent); }
+mark.ep.active { outline: 2px solid var(--c); outline-offset: 1px; }
+mark.ep.maybe { background: transparent; border-bottom: 2px dashed var(--c); }
+mark.ep.watch { background: transparent; border-bottom: 2px dotted var(--c); }
+mark.ep.off { background: transparent; border-bottom: 1px dotted color-mix(in srgb, var(--c) 50%, transparent); }
+.c-identity, mark.ep.c-identity { --c: var(--c-identity); } .c-predication, mark.ep.c-predication { --c: var(--c-predication); } .c-existence, mark.ep.c-existence { --c: var(--c-existence); }
+.c-location, mark.ep.c-location { --c: var(--c-location); } .c-progressive, mark.ep.c-progressive { --c: var(--c-progressive); } .c-passive, mark.ep.c-passive { --c: var(--c-passive); }
+.c-modal, mark.ep.c-modal { --c: var(--c-modal); } .c-watch, mark.ep.c-watch { --c: var(--c-watch); }
+
+/* Note card */
+.note { position: absolute; z-index: 5; width: min(360px, calc(100% - 24px)); background: var(--sheet); border: 1px solid var(--rule); border-top: 4px solid var(--c); border-radius: 8px; box-shadow: 0 10px 30px rgba(10, 16, 30, .18); padding: 12px 14px 13px; font-size: 13.5px; display: grid; gap: 7px; }
+.note h3 { margin: 0; font: 600 14px/1.3 var(--f-ui); display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.note h3 code { font: 500 12.5px/1 var(--f-mono); background: color-mix(in srgb, var(--c) 18%, transparent); padding: 3px 6px; border-radius: 4px; }
+.note p { margin: 0; color: var(--muted); }
+.note .ex { font-family: var(--f-read); font-size: 14px; color: var(--ink); border-left: 2px solid var(--rule); padding-left: 10px; }
+.note .ex s { color: var(--muted); text-decoration-color: var(--c-identity); }
+.note .x { position: absolute; top: 6px; right: 6px; border: 0; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; line-height: 1; padding: 4px 7px; }
+.note .tag { font: 500 10.5px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--c); }
+
+.status { font-size: 12.5px; color: var(--muted); }
+.status.err { color: var(--c-identity); }
+
+/* Key */
+.key { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 18px 20px 16px; display: grid; gap: 10px; }
+.key h2 { font: 400 1.35rem/1.2 var(--f-display); margin: 0; text-wrap: balance; }
+.key-intro { margin: 0; color: var(--muted); }
+.key-list { display: grid; border-top: 1px solid var(--rule); }
+.kd { border-bottom: 1px solid var(--rule); }
+.kd summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1.1rem minmax(11rem, 15rem) minmax(0, 1fr) 1.2rem; gap: 12px; align-items: baseline; padding: 12px 4px; }
+.kd summary::-webkit-details-marker { display: none; }
+.kd summary:hover { background: color-mix(in srgb, var(--c) 6%, transparent); }
+.kd .sw { width: 11px; height: 11px; border-radius: 3px; background: var(--c); align-self: center; }
+.kd .nm { font-weight: 600; }
+.kd .nm small { font: 500 9.5px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--c); margin-left: 6px; }
+.kd .pair { font-family: var(--f-read); font-size: 14.5px; color: var(--muted); min-width: 0; }
+.kd .pair s { text-decoration-color: var(--c); }
+.kd .pair b { font-weight: 400; color: var(--ink); }
+.kd .chev { color: var(--muted); transition: transform .15s; justify-self: end; }
+.kd[open] .chev { transform: rotate(90deg); }
+.kd-body { padding: 2px 4px 18px calc(1.1rem + 16px); display: grid; gap: 12px; max-width: 78ch; }
+.kd-body p { margin: 0; font-family: var(--f-read); font-size: 15px; line-height: 1.65; }
+.kd-body h4 { margin: 4px 0 0; font: 500 10.5px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.alts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.alts li { display: grid; gap: 3px; padding-left: 12px; border-left: 2px solid color-mix(in srgb, var(--c) 55%, transparent); }
+.alts .how { font-weight: 600; font-size: 14px; }
+.alts .how span { font-weight: 400; color: var(--muted); }
+.alts .ba { font-family: var(--f-read); font-size: 14.5px; }
+.alts .ba s { color: var(--muted); text-decoration-color: var(--c); }
+.kd-close { justify-self: start; }
+.kd.flash summary { background: color-mix(in srgb, var(--c) 16%, transparent); }
+@media (max-width: 640px) {
+  .kd summary { grid-template-columns: 1.1rem minmax(0, 1fr) 1.2rem; }
+  .kd .pair { grid-column: 2 / 3; }
+  .kd .chev { grid-row: 1; grid-column: 3; }
+  .kd-body { padding-left: 4px; }
+}
+.sources { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* ===== Early windowed desktop ===== */
+body { background-color: var(--paper); background-image: radial-gradient(var(--dither) 1px, transparent 1.2px); background-size: 4px 4px; font-family: var(--f-ui); font-size: 15px; color: var(--ink); }
+.wrap { gap: 18px; }
+.win { background: var(--face); padding: 4px; box-shadow: var(--out), 3px 3px 0 rgba(0,0,0,.18); border: 0; border-radius: 0; display: flex; flex-direction: column; min-width: 0; }
+.titlebar { background: var(--title); color: #fff; display: flex; align-items: center; gap: 8px; min-height: 26px; padding: 2px 3px; user-select: none; }
+body:has(.win:focus-within) .win:not(:focus-within) > .titlebar { background: var(--title-off); color: #e0e0e0; }
+.titlebar h1, .titlebar .tt { flex: 1; text-align: center; font: 600 15px/1.2 var(--f-pix); letter-spacing: .03em; margin: 0; text-transform: none; display: block; }
+.titlebar h1 { font-size: 17px; }
+.sysbox, .tb-btns i { width: 20px; height: 20px; flex: none; background: var(--face); box-shadow: var(--out); display: inline-grid; place-items: center; font-style: normal; color: #000; font-size: 12px; }
+.sysbox { background: var(--face) linear-gradient(#000, #000) center / 12px 3px no-repeat; }
+.tb-btns { display: inline-flex; gap: 2px; }
+.menubar { background: var(--sheet); display: flex; flex-wrap: wrap; gap: 2px; padding: 2px 4px; border-bottom: 1px solid #000; }
+.menu { font: 400 15px/1 var(--f-ui); background: transparent; border: 0; padding: 5px 9px; color: #000; cursor: pointer; }
+.menu:hover, .menu:focus-visible { background: var(--title); color: #fff; outline: none; }
+.win-body { background: var(--face); padding: 12px; display: grid; gap: 12px; }
+.lede { margin: 0; color: #000; font-size: 15px; max-width: 75ch; }
+
+.ledger { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; background: transparent; border: 0; box-shadow: none; padding: 0; border-radius: 0; align-items: stretch; }
+@media (max-width: 760px) { .ledger { grid-template-columns: minmax(0, 1fr); } }
+.score { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; }
+.stat { display: grid; gap: 4px; }
+.stat span { font: 400 12.5px/1.2 var(--f-ui); color: #000; letter-spacing: 0; text-transform: none; }
+.stat b { font: 600 1.6rem/1 var(--f-pix); background: #fff; box-shadow: var(--in); padding: 8px 10px 7px; color: #000; text-align: right; font-variant-numeric: tabular-nums; min-width: 5.5rem; }
+.stat:first-child b { color: var(--c-identity); }
+fieldset.group { border: 0; margin: 0; padding: 14px 10px 10px; box-shadow: inset 1px 1px var(--lo), inset -1px -1px var(--hi), inset 2px 2px var(--hi), inset -2px -2px var(--lo); min-width: 0; }
+fieldset.group legend { font: 400 13.5px/1 var(--f-ui); padding: 0 4px; background: var(--face); }
+.chips { justify-content: flex-start; gap: 6px; }
+.chip { font: 400 14px/1 var(--f-ui); letter-spacing: 0; text-transform: none; color: #000; background: var(--face); border: 0; border-radius: 0; box-shadow: var(--out); padding: 7px 10px; gap: 7px; opacity: 1; }
+.chip i { width: 12px; height: 12px; border-radius: 0; background: var(--c); box-shadow: 0 0 0 1px #000; margin: 0; align-self: center; }
+.chip em { font: 400 13px/1 var(--f-mono); color: #000; }
+.chip[aria-pressed="false"] { box-shadow: var(--in); background: #d4d4d4; opacity: 1; color: var(--lo); }
+.chip[aria-pressed="false"] i { background: #fff; border: 0; box-shadow: 0 0 0 1px var(--lo); }
+.chip.dim { color: var(--lo); }
+.chip:active { box-shadow: var(--in); }
+
+.rules { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.seg { background: transparent; border: 0; box-shadow: none; padding: 0; gap: 4px; border-radius: 0; flex-wrap: wrap; }
+.seg button { font: 400 14.5px/1 var(--f-ui); letter-spacing: 0; text-transform: none; color: #000; background: var(--face); box-shadow: var(--out); border-radius: 0; padding: 8px 14px; }
+.seg button[aria-pressed="true"] { background: #d8d8d8; color: #000; box-shadow: var(--in); font-weight: 700; }
+label.check { font: 400 14.5px/1.3 var(--f-ui); color: #000; }
+label.check input { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; background: #fff; box-shadow: var(--in); margin: 0; display: grid; place-items: center; flex: none; }
+label.check input:checked::after { content: "✕"; font: 700 12px/1 var(--f-ui); color: #000; }
+
+.btn { font: 400 14px/1 var(--f-ui); letter-spacing: 0; text-transform: none; color: #000; background: var(--face); border: 0; border-radius: 0; box-shadow: var(--out); padding: 7px 14px; }
+.btn:hover { background: #cacaca; border: 0; }
+.btn:active { box-shadow: var(--in); transform: none; }
+:focus-visible { outline: 1px dotted #000; outline-offset: -5px; }
+.menu:focus-visible, .chip:focus-visible { outline-offset: -4px; }
+
+.desk { gap: 18px; }
+.pane { overflow: visible; border: 0; border-radius: 0; background: var(--face); }
+.toolrow { display: flex; align-items: center; gap: 8px; padding: 5px 4px; }
+.pos { font: 400 13px/1 var(--f-mono); color: #000; background: #fff; box-shadow: var(--in); padding: 6px 10px; min-width: 7ch; }
+textarea#src, .proof-wrap { background: #fff; box-shadow: var(--in); margin-top: 3px; }
+textarea#src { font: 400 16px/1.7 var(--f-read); padding: 14px 16px; border-radius: 0; min-height: 460px; color: #000; }
+textarea#src:focus { box-shadow: var(--in); }
+.drop-on textarea#src { background: #e8e8ff; box-shadow: var(--in); }
+#proof { font: 400 16px/1.95 var(--f-read); padding: 14px 18px 28px; color: #000; }
+#proof::-webkit-scrollbar, textarea#src::-webkit-scrollbar { width: 17px; }
+#proof::-webkit-scrollbar-track, textarea#src::-webkit-scrollbar-track { background: #dcdcdc; }
+#proof::-webkit-scrollbar-thumb, textarea#src::-webkit-scrollbar-thumb { background: var(--face); box-shadow: var(--out); }
+.statusbar { display: flex; margin-top: 4px; }
+.statusbar .status { flex: 1; font: 400 13px/1.3 var(--f-ui); color: #000; box-shadow: inset 1px 1px var(--lo), inset -1px -1px var(--hi); padding: 4px 8px; }
+.statusbar .status.err { color: #c00000; }
+mark.ep { border-radius: 0; border-bottom-width: 2px; }
+mark.ep.active { outline: 1px dotted #000; outline-offset: 1px; }
+
+.note { background: var(--face); border: 0; border-radius: 0; padding: 4px; box-shadow: var(--out), 4px 4px 0 rgba(0,0,0,.25); font: 400 14px/1.45 var(--f-ui); gap: 8px; display: flex; flex-direction: column; }
+.note h3 { order: -2; background: var(--title); color: #fff; margin: 0; padding: 4px 32px 4px 8px; font: 600 14px/1.3 var(--f-pix); letter-spacing: .02em; text-transform: none; }
+.note h3 code { background: #fff; color: #000; font: 400 13px/1 var(--f-mono); box-shadow: var(--in); border-radius: 0; }
+.note .x { order: -3; position: absolute; top: 7px; right: 7px; width: 20px; height: 20px; padding: 0; background: var(--face); box-shadow: var(--out); color: #000; font-size: 14px; line-height: 20px; z-index: 1; }
+.note .tag { color: #000; font: 700 12px/1 var(--f-ui); letter-spacing: 0; text-transform: none; padding: 0 6px; }
+.note .tag::before { content: ""; display: inline-block; width: 10px; height: 10px; background: var(--c); box-shadow: 0 0 0 1px #000; margin-right: 6px; vertical-align: -1px; }
+.note p { color: #000; padding: 0 6px; }
+.note .ex { background: #fff; box-shadow: var(--in); border: 0; padding: 8px 10px; margin: 0 6px; font: 400 14px/1.5 var(--f-read); }
+.note .more { margin: 0 6px 6px; box-shadow: var(--out) !important; }
+
+.key { padding: 4px; box-shadow: var(--out), 3px 3px 0 rgba(0,0,0,.18); border: 0; border-radius: 0; background: var(--face); display: flex; }
+.key::before, .key::after, .ledger::before, .ledger::after { display: none; }
+.key-intro { margin: 0; color: #000; font-weight: 400; }
+.key-list { background: #fff; box-shadow: var(--in); border: 0; padding: 4px; }
+.kd { border-bottom: 1px dotted var(--lo); }
+.kd:last-child { border-bottom: 0; }
+.kd summary { padding: 9px 6px; }
+.kd summary:hover { background: #e8e8f4; }
+.kd[open] > summary { background: var(--title); color: #fff; }
+.kd[open] > summary .pair { color: #d8d8ff; }
+.kd[open] > summary .pair b { color: #fff; }
+.kd[open] > summary .nm small { color: #fff; }
+.kd .sw { border-radius: 0; width: 12px; height: 12px; outline: 0; box-shadow: 0 0 0 1px #000; }
+.kd[open] .sw { box-shadow: 0 0 0 1px #fff; }
+.kd .nm { font: 700 15px/1.2 var(--f-ui); letter-spacing: 0; text-transform: none; }
+.kd .nm small { font: 400 11px/1 var(--f-pix); letter-spacing: .06em; }
+.kd .pair, .alts .ba { font: 400 14px/1.5 var(--f-read); color: #404040; }
+.kd .chev { transition: none; }
+.kd-body { padding-top: 12px; }
+.kd-body p { font: 400 15.5px/1.6 var(--f-ui); color: #000; }
+.kd-body h4 { font: 600 13px/1 var(--f-pix); letter-spacing: .04em; color: var(--title); text-transform: none; }
+.alts li { border-left: 3px solid var(--c); }
+.alts .how { font: 700 14.5px/1.3 var(--f-ui); }
+.alts .how span { font-weight: 400; color: #404040; }
+.alts .ba s { color: #606060; }
+.kd.flash > summary { background: #ffff80; color: #000; }
+.kd.flash > summary .pair, .kd.flash > summary .pair b, .kd.flash > summary .nm small { color: #000; }
+.sources { font: 400 13.5px/1.5 var(--f-ui); color: #000; margin: 0; }
+.sources a, a { color: #0000c0; }
+@media (max-width: 860px) { textarea#src { min-height: 240px; } }
+@media (max-width: 520px) { .stat b { font-size: 1.2rem; min-width: 0; padding: 6px 8px; } .stat span { font-size: 11.5px; } .titlebar h1 { font-size: 15px; } .tb-btns { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="win" id="appWin">
+    <div class="titlebar"><span class="sysbox" aria-hidden="true"></span><h1>E-Prime Checker</h1><span class="tb-btns" aria-hidden="true"><i>▾</i><i>▴</i></span></div>
+    <div class="menubar">
+      <input type="file" id="file" accept=".txt,.md,.markdown,.text,.docx,.pdf,.html,.htm" hidden>
+      <button class="menu" id="openBtn" type="button"><u>O</u>pen document…</button>
+      <button class="menu" id="sampleBtn" type="button">Load <u>s</u>ample</button>
+      <button class="menu" id="clearBtn" type="button"><u>C</u>lear</button>
+      <button class="menu" id="helpBtn" type="button"><u>H</u>elp</button>
+    </div>
+    <div class="win-body app-body">
+      <p class="lede">Paste text or open a document. Every form of <em>to be</em> gets marked on the proof, colored by the job it does in the sentence. Click a mark for the reason and a way to rewrite it.</p>
+      <div class="ledger" aria-live="polite">
+        <div class="score">
+          <div class="stat"><span>Violations</span><b id="sViol">0</b></div>
+          <div class="stat"><span>Clean sentences</span><b id="sClean">–</b></div>
+          <div class="stat"><span>Words</span><b id="sWords">0</b></div>
+        </div>
+        <fieldset class="group"><legend>Mark types (click to show/hide)</legend><div class="chips" id="chips"></div></fieldset>
+      </div>
+      <fieldset class="group rules"><legend>Rule set</legend>
+        <div class="seg" role="group" aria-label="Rule set">
+          <button type="button" id="modeStrict" aria-pressed="true">Strict E-Prime</button>
+          <button type="button" id="modeCore" aria-pressed="false">Identity + predication only</button>
+        </div>
+        <label class="check"><input type="checkbox" id="watchToggle"> Also flag stand-ins (seems, becomes, remains)</label>
+      </fieldset>
+    </div>
+  </div>
+
+  <div class="desk">
+    <div class="win pane" id="srcPane">
+      <div class="titlebar"><span class="sysbox" aria-hidden="true"></span><span class="tt">MANUSCRIPT.TXT</span><span class="tb-btns" aria-hidden="true"><i>▾</i><i>▴</i></span></div>
+      <textarea id="src" spellcheck="true" aria-label="Text to check"></textarea>
+      <div class="statusbar"><span class="status" id="status">Paste, type, or drop a .txt, .md, .docx, or .pdf file</span></div>
+    </div>
+    <div class="win pane">
+      <div class="titlebar"><span class="sysbox" aria-hidden="true"></span><span class="tt">PROOF.TXT</span><span class="tb-btns" aria-hidden="true"><i>▾</i><i>▴</i></span></div>
+      <div class="toolrow">
+        <button class="btn" id="prevBtn" type="button" aria-label="Previous mark">◄ Prev</button>
+        <span class="pos" id="pos">0 / 0</span>
+        <button class="btn" id="nextBtn" type="button" aria-label="Next mark">Next ►</button>
+      </div>
+      <div class="proof-wrap" id="proofWrap">
+        <div id="proof"></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="win key" id="about">
+    <div class="titlebar"><span class="sysbox" aria-hidden="true"></span><span class="tt">Help: What each mark means</span><span class="tb-btns" aria-hidden="true"><i>▾</i><i>▴</i></span></div>
+    <div class="win-body">
+      <p class="key-intro">Open a mark type to see what it does to a sentence and several ways to rewrite it.</p>
+      <div class="key-list" id="keyList"></div>
+      <p class="sources">Detection runs in your browser; nothing leaves the page. The checker reads grammar from word patterns, so treat the category as a strong hint. Dashed marks mean an ’s that could stand for <em>is</em>, <em>has</em>, or possession; check those by eye.</p>
+    </div>
+  </section>
+</div>
+<script>
+/* ---------- E-Prime analyzer ---------- */
+const EP = (() => {
+  const BE = new Set(['be','am','is','are','was','were','been','being','art','wast','wert']);
+  const NEG = {"isn't":1,"aren't":1,"wasn't":1,"weren't":1,"ain't":1};
+  const S_PRON = new Set(['it','he','she','that','this','what','who','where','there','here','how','when','why','everyone','everybody','someone','somebody','nobody','nothing','something','everything','anything','anyone','one','which','whoever','whatever','life','today','tomorrow','name']);
+  const HAS_NEXT = new Set(['been','got','gotten','had']);
+  const POSS_NEXT_IS = new Set(['not','a','an','the','very','so','too','really','always','never','just','still','also','now','here','there','in','on','at','over','going','gonna','about','like','quite','rather','pretty','more','less','most','all','both','no','definitely','probably','certainly','clearly','currently','already','only','such','my','your','our','their','his','her']);
+  const SUBJ = new Set(['i','you','he','she','it','we','they','this','that','these','those','there','anyone','everyone','someone','anything','everything','something']);
+  const WH = new Set(['what','where','who','why','how','when','which','whose','whom']);
+  const ADV = new Set(['not','never','always','often','sometimes','usually','also','still','just','really','only','even','already','probably','certainly','definitely','clearly','simply','actually','all','both','now','then','currently','ever','generally','truly','merely','perhaps','maybe','quite','so','too','very','rather','extremely','highly','completely','totally','fully','most','more','less','least','pretty','indeed','largely','mostly','nearly','almost','usually','frequently','rarely','seldom','hardly','barely','obviously','surely','likely','unlikely','absolutely','entirely','particularly','especially','increasingly','deeply','somewhat','fairly','no','longer','yet','again','once','finally','originally','initially','essentially','basically','apparently','supposedly','allegedly','necessarily','sometimes','therefore','thus','however']);
+  const PLACE = new Set(['in','on','at','under','over','above','below','behind','beside','besides','near','inside','outside','between','among','within','from','here','there','home','away','upstairs','downstairs','across','around','into','off','out','up','down','abroad','nearby','next','by','beneath','underneath','alongside','atop','onto','throughout','upon','against','beyond','toward','towards','through','back']);
+  const DET = new Set(['a','an','the','my','your','his','her','its','our','their','this','that','these','those','one','another','each','every','some','no','any','mine','yours','ours','theirs','hers','me','him','us','them','it','what','who','someone','everyone','nothing','something','everything','anyone','nobody','somebody','everybody','two','three','four','five','six','seven','eight','nine','ten','first','second','third','last','both','either','neither','whatever','whoever','myself','yourself','himself','herself','itself','ourselves','themselves','such','none','part','half','several','many','few','much','all']);
+  const INGNOUN = new Set(['thing','something','nothing','everything','anything','king','ring','spring','string','sting','swing','wing','bring','sing','during','morning','evening','building','meeting','wedding','ceiling','feeling','being','darling','clothing','pudding','sibling','awning','herring','shilling','offspring','viking','earring','boring','interesting','amazing','exciting','charming','stunning','outstanding','surprising','disappointing','confusing','fascinating','annoying','terrifying','overwhelming','promising','willing','loving','caring','daring','thrilling','engaging','compelling','rewarding','demanding','challenging','misleading','worrying','alarming','striking','pleasing','soothing','inviting','refreshing','intimidating','inspiring','convincing','tiring','exhausting','frustrating','embarrassing','appealing','fitting','missing','lacking','living','existing','remaining','upcoming','ongoing','outgoing','entertaining','satisfying','worthwhile']);
+  const INGADJ_PRED = INGNOUN; // participial adjectives treated as predication
+  const PP = new Set(['known','given','taken','made','done','seen','written','broken','chosen','spoken','told','found','held','built','sent','paid','born','caught','taught','bought','brought','thought','left','lost','meant','kept','put','set','hit','cut','read','run','won','shown','grown','thrown','drawn','driven','eaten','fallen','forgotten','forgiven','frozen','gotten','hidden','ridden','risen','shaken','stolen','sworn','torn','worn','woken','begun','drunk','sung','sunk','swum','rung','sprung','struck','stuck','hung','led','fed','fled','bled','bred','laid','said','sold','sought','felt','dealt','heard','understood','stood','spent','lent','bent','bound','ground','wound','shot','spun','split','spread','shut','burst','cast','cost','hurt','rid','beaten','bitten','blown','flown','sewn','sown','mistaken','undertaken','overtaken','withdrawn','proven','got','beheld','forbidden','overcome','become','slain','sped','spilt','swept','wept','slept','crept','dug','clung','flung','stung','swung','wrung','overlooked','overheard','overthrown','upheld','withheld','misunderstood']);
+  const EDADJ = new Set(['sacred','naked','wicked','hundred','rugged','ragged','wretched','crooked','speed','greed','creed','breed','steed','indeed','beloved','kindred','embed','proceed','succeed','exceed']);
+  const WATCH = new Set(['seem','seems','seemed','become','becomes','became','becoming','remain','remains','remained']);
+
+  const norm = s => s.replace(/[’‘]/g, "'").toLowerCase();
+
+  function tokenize(text) {
+    const re = /[A-Za-z]+(?:['’-][A-Za-z]+)*/g;
+    const toks = [];
+    let m, sent = 0, lastEnd = 0;
+    while ((m = re.exec(text))) {
+      const gap = text.slice(lastEnd, m.index);
+      if (toks.length === 0 || /[.!?]["'”’)\]]*\s/.test(gap) || /\n/.test(gap)) sent++;
+      toks.push({ raw: m[0], w: norm(m[0]), start: m.index, end: m.index + m[0].length, sent, gapBefore: gap });
+      lastEnd = m.index + m[0].length;
+    }
+    // sentence start flags
+    for (let i = 0; i < toks.length; i++) toks[i].sentStart = i === 0 || toks[i - 1].sent !== toks[i].sent;
+    return toks;
+  }
+
+  function classify(toks, i, text, hint) {
+    const t = toks[i];
+    const prev = toks[i - 1] && toks[i - 1].sent === t.sent ? toks[i - 1].w : null;
+    const same = k => toks[k] && toks[k].sent === t.sent;
+    if (hint === 'existence') return 'existence';
+    if (prev === 'there' || prev === 'here') return 'existence';
+    let j = i + 1, skippedSubj = false;
+    if ((t.sentStart || WH.has(prev) || hint === 'q') && same(j) && SUBJ.has(toks[j].w) && hint !== 'contr') {
+      if (toks[j].w === 'there') return 'existence';
+      // only treat as inversion if it's actually a question-ish order
+      if (t.sentStart || WH.has(prev)) { j++; skippedSubj = true; }
+    }
+    const after = text.slice(toks[j - 1].end, toks[j - 1].end + 3);
+    if (!same(j) || /^\s*[.!?]/.test(after) && !skippedSubj && j === i + 1) {
+      if (skippedSubj || WH.has(prev)) return prev === 'where' ? 'location' : 'identity';
+      return 'existence';
+    }
+    if (!same(j)) return WH.has(prev) ? (prev === 'where' ? 'location' : 'identity') : 'existence';
+    const NOTLY = new Set(['family','only','early','ugly','holy','silly','friendly','lonely','lovely','likely','unlikely','costly','elderly','jolly','daily','weekly','monthly','yearly','lively','deadly','orderly','timely','fly','ally','reply','supply','apply','july','italy']);
+    while (same(j) && (ADV.has(toks[j].w) || (toks[j].w.endsWith('ly') && toks[j].w.length > 4 && !NOTLY.has(toks[j].w))) && same(j + 1)) j++;
+    const n = toks[j];
+    const w = n.w.includes('-') ? n.w.split('-').pop() : n.w;
+    if (w === 'to') {
+      const n2 = same(j + 1) ? toks[j + 1].w : '';
+      return (DET.has(n2) || PLACE.has(n2)) ? 'location' : 'modal';
+    }
+    if (w === 'going' && same(j + 1) && toks[j + 1].w === 'to') return 'modal';
+    if (w === 'about' && same(j + 1) && toks[j + 1].w === 'to') return 'modal';
+    if (w.endsWith('ing') && w.length > 4 && !INGADJ_PRED.has(w)) return 'progressive';
+    if (PP.has(w) || (w.endsWith('ed') && w.length > 4 && !EDADJ.has(w))) return 'passive';
+    if (w === 'like' || w === 'as') return 'predication';
+    if (PLACE.has(w)) return 'location';
+    if (DET.has(w) || /^\d/.test(n.raw) || w.endsWith("'s") || (/^[A-Z]/.test(n.raw) && !n.sentStart && n.w !== 'i')) return 'identity';
+    return 'predication';
+  }
+
+  function analyze(text, opts = {}) {
+    const toks = tokenize(text);
+    const hits = [];
+    for (let i = 0; i < toks.length; i++) {
+      const t = toks[i], w = t.w;
+      const prevCh = text[t.start - 1];
+      let form = null, cat = null, conf = 'sure', kind = 'form';
+      if (BE.has(w)) {
+        form = w;
+        // skip "be" inside names like "Be" as proper noun? keep simple.
+        cat = classify(toks, i, text);
+      } else if (NEG[w]) {
+        form = w; kind = 'neg'; cat = classify(toks, i, text);
+      } else if ((w === 'tis' || w === 'twas') && (prevCh === "'" || prevCh === '’')) {
+        form = w; kind = 'contr'; cat = 'predication';
+      } else if (/'(re|m)$/.test(w)) {
+        form = w; kind = 'contr'; cat = classify(toks, i, text, 'contr');
+      } else if (/'s$/.test(w) && w !== "let's") {
+        const base = w.slice(0, -2);
+        const nx = toks[i + 1] && toks[i + 1].sent === t.sent ? toks[i + 1] : null;
+        if (nx && HAS_NEXT.has(nx.w)) continue; // 's = has
+        if (base === 'there' || base === 'here') { form = w; kind = 'contr'; cat = 'existence'; }
+        else if (S_PRON.has(base)) { form = w; kind = 'contr'; cat = classify(toks, i, text, 'contr'); }
+        else if (nx && (POSS_NEXT_IS.has(nx.w) || (nx.w.endsWith('ing') && nx.w.length > 4 && !INGNOUN.has(nx.w)) || (nx.w.endsWith('ed') && nx.w.length > 4 && !EDADJ.has(nx.w)))) {
+          form = w; kind = 'contr'; conf = 'maybe'; cat = classify(toks, i, text, 'contr');
+        } else if (!nx || /^\s*[.!?,]/.test(text.slice(t.end, t.end + 3))) {
+          continue; // "It's John's." — possessive
+        } else continue;
+      } else if (opts.watch && WATCH.has(w)) {
+        hits.push({ start: t.start, end: t.end, text: t.raw, cat: 'watch', conf: 'watch', sent: t.sent });
+        continue;
+      }
+      if (form) hits.push({ start: t.start, end: t.end, text: t.raw, cat, conf, kind, sent: t.sent });
+    }
+    const sentCount = toks.length ? toks[toks.length - 1].sent : 0;
+    return { hits, words: toks.length, sentences: sentCount };
+  }
+
+  return { analyze, tokenize };
+})();
+/* ---------- App ---------- */
+const CATS = {
+  identity:    { name: 'Identity / classification', core: true,
+    why: 'Equates a thing with a label or class. Korzybski’s “is of identity”: the word stands in for the whole person or thing.',
+    fix: 'Say what you observed, or own the classification.',
+    ex: ['<s>He is a liar.</s>', 'He lied to me about the invoice.'] },
+  predication: { name: 'Predication', core: true,
+    why: 'Presents your reaction as a property of the thing. Korzybski’s “is of predication.”',
+    fix: 'Put the observer back in, or use a sensing verb: looks, sounds, feels, seems to me.',
+    ex: ['<s>The movie was boring.</s>', 'The movie bored me.'] },
+  existence:   { name: 'Existence', core: false,
+    why: '“There is / there are,” or be used to assert that something exists.',
+    fix: 'Give the thing a real verb, or name who has it.',
+    ex: ['<s>There are three options.</s>', 'We have three options.'] },
+  location:    { name: 'Location', core: false,
+    why: 'Be used to state where something sits.',
+    fix: 'Use a position verb: sits, stands, lies, lives, hangs, waits.',
+    ex: ['<s>The keys are on the table.</s>', 'The keys lie on the table.'] },
+  progressive: { name: 'Progressive auxiliary', core: false,
+    why: 'Be as a helper verb for an ongoing action (is running, was writing).',
+    fix: 'Use the simple tense, or add “currently” or “keeps.”',
+    ex: ['<s>She is writing a novel.</s>', 'She writes novels; she has a draft underway.'] },
+  passive:     { name: 'Passive voice', core: false,
+    why: 'Be + past participle hides who acted. Also catches participle adjectives (is tired, is based).',
+    fix: 'Name the actor and make it the subject.',
+    ex: ['<s>Mistakes were made.</s>', 'We made mistakes.'] },
+  modal:       { name: 'Be + to / future', core: false,
+    why: 'Be used for plans, obligations, or “going to” futures.',
+    fix: 'Use must, will, plan to, or intend to.',
+    ex: ['<s>You are to report at noon.</s>', 'Report at noon.'] },
+  watch:       { name: 'Stand-in (not a violation)', core: false,
+    why: 'Seems, becomes, and remains follow the rule but can carry the same identity claim.',
+    fix: 'Check whether the sentence still labels a person or thing.',
+    ex: ['<s>He remains a failure.</s>', 'He has not yet passed the exam.'] },
+};
+const ORDER = ['identity','predication','existence','location','progressive','passive','modal','watch'];
+
+const SAMPLE = `SAMPLE TEXT (replace with your own)
+
+Our new clinic is the best in the region. The staff is friendly, and the waiting room is never crowded. There are three locations, and each one is open on weekends.
+
+Appointments are booked online in minutes, so you're always in control. Dr. Alvarez, who has been practicing for twenty years, is a specialist in sports medicine. She's currently accepting new patients, and the practice's patient portal was redesigned last spring.
+
+It seems like the obvious choice. Better care is waiting for you.
+
+E-Prime version: Our new clinic outranks every other in the region. Friendly staff greet you, and you won't wait in a crowded room. You can visit any of our three locations on weekends. Book online in minutes.`;
+
+const $ = id => document.getElementById(id);
+const src = $('src'), proof = $('proof'), wrap = $('proofWrap');
+const state = { mode: 'strict', watch: false, hidden: new Set(), hits: [], active: -1 };
+
+function store(k, v) { try { localStorage.setItem('ep.' + k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem('ep.' + k); } catch (e) { return null; } }
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const counts = h => state.mode === 'strict' ? h.cat !== 'watch' : CATS[h.cat].core;
+
+function run() {
+  const text = src.value;
+  const res = EP.analyze(text, { watch: state.watch });
+  state.hits = res.hits;
+  // proof
+  let html = '', last = 0;
+  res.hits.forEach((h, i) => {
+    html += esc(text.slice(last, h.start));
+    const cls = ['ep', 'c-' + h.cat];
+    if (h.conf === 'maybe') cls.push('maybe');
+    if (h.cat === 'watch') cls.push('watch');
+    if (!counts(h) && h.cat !== 'watch') cls.push('off');
+    const hidden = state.hidden.has(h.cat);
+    html += hidden ? esc(text.slice(h.start, h.end))
+      : `<mark class="${cls.join(' ')}" data-i="${i}" tabindex="0">${esc(text.slice(h.start, h.end))}</mark>`;
+    last = h.end;
+  });
+  html += esc(text.slice(last));
+  proof.innerHTML = text ? html : '';
+  closeNote();
+  // stats
+  const counted = res.hits.filter(counts);
+  const bad = new Set(counted.map(h => h.sent));
+  $('sViol').textContent = counted.length;
+  $('sWords').textContent = res.words.toLocaleString();
+  $('sClean').textContent = res.sentences ? Math.round(100 * (res.sentences - bad.size) / res.sentences) + '%' : '–';
+  // chips
+  const byCat = {};
+  res.hits.forEach(h => byCat[h.cat] = (byCat[h.cat] || 0) + 1);
+  $('chips').innerHTML = ORDER.filter(c => c !== 'watch' || state.watch).map(c => {
+    const dim = !(state.mode === 'strict' ? c !== 'watch' : CATS[c].core) && c !== 'watch';
+    return `<button type="button" class="chip c-${c}${dim ? ' dim' : ''}" data-cat="${c}" aria-pressed="${!state.hidden.has(c)}" title="Show or hide ${CATS[c].name} marks"><i></i>${CATS[c].name}<em>${byCat[c] || 0}</em></button>`;
+  }).join('');
+  state.active = -1;
+  updatePos();
+  store('text', text);
+}
+
+function marks() { return [...proof.querySelectorAll('mark.ep:not(.off)')]; }
+function updatePos() {
+  const m = marks();
+  const idx = m.findIndex(x => +x.dataset.i === state.active);
+  $('pos').textContent = `${idx < 0 ? 0 : idx + 1} / ${m.length}`;
+}
+
+let note = null;
+function closeNote() {
+  if (note) { note.remove(); note = null; }
+  proof.querySelectorAll('mark.active').forEach(m => m.classList.remove('active'));
+}
+function openNote(mk) {
+  closeNote();
+  const h = state.hits[+mk.dataset.i];
+  const c = CATS[h.cat];
+  state.active = +mk.dataset.i;
+  mk.classList.add('active');
+  const tag = h.cat === 'watch' ? 'Worth a look' : !counts(h) ? 'Allowed in this rule set' : h.conf === 'maybe' ? 'Possible violation — check the ’s' : 'Violation';
+  note = document.createElement('div');
+  note.className = 'note c-' + h.cat;
+  note.setAttribute('role', 'dialog');
+  note.innerHTML = `<button class="x" type="button" aria-label="Close">×</button>
+    <span class="tag">${tag}</span>
+    <h3>${c.name} <code>${esc(h.text)}</code></h3>
+    <p>${c.why}${h.conf === 'maybe' ? ' Here the ’s could also mean <em>has</em> or show possession; if so, leave it.' : ''}</p>
+    <p><strong style="color:var(--ink);font-weight:600">Try:</strong> ${c.fix}</p>
+    <div class="ex">${c.ex[0]}<br>${c.ex[1]}</div>
+    <button type="button" class="btn more" style="justify-self:start;padding:6px 10px;font-size:12.5px">More ways to rewrite ↓</button>`;
+  wrap.appendChild(note);
+  note.querySelector('.x').onclick = () => { closeNote(); mk.focus(); };
+  note.querySelector('.more').onclick = () => { closeNote(); openKey(h.cat); };
+  const wr = wrap.getBoundingClientRect(), r = mk.getBoundingClientRect();
+  let left = r.left - wr.left - 10;
+  left = Math.max(12, Math.min(left, wrap.clientWidth - note.offsetWidth - 12));
+  let top = r.bottom - wr.top + 8;
+  if (top + note.offsetHeight > wrap.clientHeight && r.top - wr.top - note.offsetHeight - 8 > 0) top = r.top - wr.top - note.offsetHeight - 8;
+  note.style.left = left + 'px';
+  note.style.top = top + 'px';
+  updatePos();
+}
+
+proof.addEventListener('click', e => { const m = e.target.closest('mark.ep'); if (m) openNote(m); else closeNote(); });
+proof.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('mark.ep')) { e.preventDefault(); openNote(e.target); } });
+proof.addEventListener('scroll', closeNote);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNote(); });
+
+function step(d) {
+  const m = marks();
+  if (!m.length) return;
+  let idx = m.findIndex(x => +x.dataset.i === state.active);
+  idx = idx < 0 ? (d > 0 ? 0 : m.length - 1) : (idx + d + m.length) % m.length;
+  const mk = m[idx];
+  const pr = proof.getBoundingClientRect(), r = mk.getBoundingClientRect();
+  proof.scrollTop += r.top - pr.top - proof.clientHeight / 3;
+  setTimeout(() => { openNote(mk); mk.focus({ preventScroll: true }); }, 0);
+}
+$('nextBtn').onclick = () => step(1);
+$('prevBtn').onclick = () => step(-1);
+
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const c = b.dataset.cat;
+  state.hidden.has(c) ? state.hidden.delete(c) : state.hidden.add(c);
+  run();
+});
+function setMode(m) {
+  state.mode = m;
+  $('modeStrict').setAttribute('aria-pressed', m === 'strict');
+  $('modeCore').setAttribute('aria-pressed', m === 'core');
+  store('mode', m); run();
+}
+$('modeStrict').onclick = () => setMode('strict');
+$('modeCore').onclick = () => setMode('core');
+$('watchToggle').onchange = e => { state.watch = e.target.checked; store('watch', state.watch ? '1' : ''); run(); };
+
+let t;
+src.addEventListener('input', () => { setStatus('Checking as you type'); clearTimeout(t); t = setTimeout(run, 180); });
+$('sampleBtn').onclick = () => { src.value = SAMPLE; setStatus('Sample loaded'); run(); };
+$('clearBtn').onclick = () => { src.value = ''; setStatus('Cleared'); run(); src.focus(); };
+
+/* ---------- Documents ---------- */
+function setStatus(msg, err) { const s = $('status'); s.textContent = msg; s.classList.toggle('err', !!err); }
+$('openBtn').onclick = () => $('file').click();
+$('file').onchange = e => { const f = e.target.files[0]; if (f) readFile(f); e.target.value = ''; };
+const pane = $('srcPane');
+['dragenter', 'dragover'].forEach(ev => pane.addEventListener(ev, e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); pane.classList.add('drop-on'); } }));
+['dragleave', 'drop'].forEach(ev => pane.addEventListener(ev, () => pane.classList.remove('drop-on')));
+pane.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) { e.preventDefault(); readFile(f); } });
+
+async function readFile(f) {
+  const name = f.name.toLowerCase();
+  setStatus('Reading ' + f.name + '…');
+  try {
+    let text;
+    if (name.endsWith('.docx')) text = await readDocx(await f.arrayBuffer());
+    else if (name.endsWith('.pdf')) text = await readPdf(await f.arrayBuffer());
+    else if (/\.html?$/.test(name)) text = new DOMParser().parseFromString(await f.text(), 'text/html').body.innerText || '';
+    else if (name.endsWith('.doc')) throw new Error('Older .doc files can’t be read here. Save it as .docx or paste the text.');
+    else text = await f.text();
+    src.value = text.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    setStatus('Loaded ' + f.name);
+    run();
+  } catch (err) {
+    setStatus(err.message || 'That file couldn’t be read. Try pasting the text instead.', true);
+  }
+}
+
+async function readDocx(buf) {
+  const dv = new DataView(buf), dec = new TextDecoder();
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('That file doesn’t look like a Word .docx document.');
+  const n = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  for (let k = 0; k < n; k++) {
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
+    const fname = dec.decode(new Uint8Array(buf, p + 46, nlen));
+    if (fname === 'word/document.xml') {
+      const off = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
+      const data = new Uint8Array(buf, off, csize);
+      let xml;
+      if (method === 0) xml = dec.decode(data);
+      else if (method === 8) {
+        if (typeof DecompressionStream === 'undefined') throw new Error('This browser can’t unpack .docx files. Paste the text instead.');
+        xml = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      } else throw new Error('Unsupported compression in this .docx.');
+      const doc = new DOMParser().parseFromString(xml, 'application/xml');
+      const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+      const out = [];
+      for (const para of doc.getElementsByTagNameNS(W, 'p')) {
+        let s = '';
+        for (const el of para.getElementsByTagNameNS(W, '*')) {
+          if (el.localName === 't') s += el.textContent;
+          else if (el.localName === 'tab') s += '\t';
+          else if (el.localName === 'br') s += '\n';
+        }
+        out.push(s);
+      }
+      return out.join('\n\n');
+    }
+    p += 46 + nlen + elen + clen;
+  }
+  throw new Error('No document text found in that .docx.');
+}
+
+function loadScript(url) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = url; s.onload = res; s.onerror = () => rej(new Error('Couldn’t load the PDF reader. Paste the text instead.')); document.head.appendChild(s); });
+}
+async function readPdf(buf) {
+  if (!window.pdfjsLib) {
+    const base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+    await loadScript(base + 'pdf.min.js');
+    await loadScript(base + 'pdf.worker.min.js'); // runs the worker in-page
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
+  }
+  const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf), disableWorker: true }).promise;
+  const pages = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const tc = await (await pdf.getPage(i)).getTextContent();
+    let s = '';
+    for (const it of tc.items) { s += it.str; if (it.hasEOL) s += '\n'; }
+    pages.push(s.replace(/-\n(?=[a-z])/g, '').replace(/([^\n.!?:])\n(?=[a-z])/g, '$1 '));
+  }
+  const text = pages.join('\n\n');
+  if (!text.trim()) throw new Error('That PDF has no selectable text (it may be a scan).');
+  return text;
+}
+
+/* ---------- Boot ---------- */
+(function boot() {
+  const saved = load('text');
+  const m = load('mode');
+  if (m === 'core') { state.mode = 'core'; $('modeStrict').setAttribute('aria-pressed', 'false'); $('modeCore').setAttribute('aria-pressed', 'true'); }
+  if (load('watch')) { state.watch = true; $('watchToggle').checked = true; }
+  src.value = saved && saved.trim() ? saved : SAMPLE;
+  if (!(saved && saved.trim())) setStatus('Showing a sample. Paste your own text to replace it.');
+  run();
+})();
+/* ---------- Key: longer explanations and alternatives ---------- */
+const MORE = {
+  identity: {
+    about: 'Links a subject to a noun, a name, or a group as if that label captured the whole thing. “Sam is a procrastinator” turns one pattern of behavior into who Sam is. This use, the “is of identity,” drew the most criticism from general semantics. It also covers classifications (“a whale is a mammal”) and definitions.',
+    alts: [
+      ['Describe the behavior', 'Replace the label with what actually happened.', 'Sam is a procrastinator.', 'Sam put off the report until Friday.'],
+      ['Own the label', 'Show that a person made the classification.', 'This book is a masterpiece.', 'I rank this book among the best I have read.'],
+      ['Use a role verb', 'works as, serves as, acts as, runs', 'She is the editor.', 'She edits the magazine.'],
+      ['Use a belonging verb', 'belongs to, counts as, falls under, qualifies as', 'A whale is a mammal.', 'Whales belong to the mammal class.'],
+      ['Use a defining verb', 'means, refers to, denotes, stands for', 'E-Prime is English without “to be.”', 'E-Prime means English without “to be.”'],
+      ['Turn the noun into a verb', 'Most “-er” nouns hide an action.', 'He is a runner.', 'He runs five miles a day.'],
+    ],
+  },
+  predication: {
+    about: 'Attaches a quality to something as if the quality lived inside the thing instead of in the person noticing it. “The coffee is bitter” hides that bitterness depends on who drinks it. This use is called the “is of predication.” It also covers states and conditions such as “I am tired” or “the store is closed.”',
+    alts: [
+      ['Put the observer in', 'Say who reacted and how.', 'The talk was boring.', 'The talk bored me.'],
+      ['Use a sense verb', 'looks, sounds, feels, tastes, smells', 'The coffee is bitter.', 'The coffee tastes bitter to me.'],
+      ['Name the evidence', 'Swap the judgment for what you saw.', 'The staff is friendly.', 'The staff greets every patient by name.'],
+      ['Give a measurement', 'Replace a vague adjective with a number.', 'The room is big.', 'The room holds 200 people.'],
+      ['Use a state verb', 'feel, stand, stay, need, lack', 'The door is open. I am tired.', 'The door stands open. I feel tired.'],
+      ['Use a comparison verb', 'resembles, looks like, compares to', 'Her voice is like her mother’s.', 'Her voice resembles her mother’s.'],
+    ],
+  },
+  existence: {
+    about: 'Uses “be” to say that something exists or happens, usually as “there is,” “there are,” or “here is.” It rarely distorts meaning, but strict E-Prime still bans it. Rewrites often come out tighter, because “there are” pushes the real subject later in the sentence.',
+    alts: [
+      ['Make the thing the subject', 'Lead with the noun and give it a verb.', 'There are three options.', 'Three options exist.'],
+      ['Name who has it', 'have, hold, contain, include', 'There is a problem with the file.', 'The file has a problem.'],
+      ['Use an event verb', 'happens, occurs, takes place, met', 'There was a meeting at noon.', 'The team met at noon.'],
+      ['Replace “here is”', 'Point to the action of giving or showing.', 'Here is the report.', 'I have attached the report.'],
+      ['State existence directly', 'exists, lives, survives', 'I think, therefore I am.', 'I think, therefore I exist.'],
+    ],
+  },
+  location: {
+    about: 'Uses “be” to place something in space or time: “the keys are on the table,” “the meeting is at 3,” “I am from Ohio.” The meaning holds up fine, but strict E-Prime bans the form. Position verbs usually add a sharper image.',
+    alts: [
+      ['Use a position verb', 'sits, stands, lies, hangs, rests', 'The keys are on the table.', 'The keys lie on the table.'],
+      ['Say what the person does there', 'lives, works, stays, waits', 'She is in Boston this week.', 'She stays in Boston this week.'],
+      ['Use a timing verb for events', 'starts, takes place, falls on', 'The meeting is at 3.', 'The meeting starts at 3.'],
+      ['Use an origin verb', 'comes from, grew up in, moved from', 'I am from Ohio.', 'I grew up in Ohio.'],
+      ['Tell the reader where to look', 'find, see, appears', 'The office is next to the bank.', 'You will find the office next to the bank.'],
+    ],
+  },
+  progressive: {
+    about: 'Uses “be” as a helper for an action in progress: “is running,” “was writing,” “have been working.” The helper makes no claim about identity, but strict E-Prime still bans it. Most sentences lose little by dropping it.',
+    alts: [
+      ['Use the simple tense', 'Often the plainest fix.', 'She is writing a novel.', 'She writes fiction every morning.'],
+      ['Add a time word', 'now, currently, this week', 'He is working from home.', 'He works from home this week.'],
+      ['Use a continuing verb', 'keeps, continues, goes on', 'Prices are rising.', 'Prices keep rising.'],
+      ['Use have + participle', 'For actions that started earlier.', 'I have been waiting an hour.', 'I have waited an hour.'],
+      ['Mark the start', 'started, began, set out to', 'They are building a house.', 'They started building a house in May.'],
+    ],
+  },
+  passive: {
+    about: 'Uses “be” with a past participle: “was written,” “were made,” “is based.” The subject receives the action, and the person who did it often disappears, as in “mistakes were made.” This mark also catches participle adjectives like “is tired” or “is interested,” which behave like predication.',
+    alts: [
+      ['Name the actor', 'Put whoever acted first.', 'The report was written in May.', 'Dana wrote the report in May.'],
+      ['Use a stand-in actor', 'someone, people, we, the team', 'The window was broken.', 'Someone broke the window.'],
+      ['Use a verb that needs no actor', 'closes, opens, sold out, ended', 'The store is closed at 9.', 'The store closes at 9.'],
+      ['Use “get” (informal)', 'Legal in E-Prime, but casual.', 'He was fired.', 'He got fired.'],
+      ['Flip the feeling', 'For participle adjectives.', 'I am interested in history.', 'History interests me.'],
+      ['Replace “is based”', 'operates, draws on, grows out of', 'The film is based on a true story.', 'The film draws on a true story.'],
+    ],
+  },
+  modal: {
+    about: 'Uses “be” for plans, duties, and futures: “is to report,” “am going to,” “will be,” “is about to.” No identity claim here; the verb only carries time or obligation.',
+    alts: [
+      ['Use a modal', 'must, should, have to, need to', 'You are to report at noon.', 'You must report at noon.'],
+      ['Use will + an action verb', 'Name what will happen.', 'It will be ready Friday.', 'We will finish it Friday.'],
+      ['Say the intention', 'plan to, intend to, expect to', 'I am going to call her.', 'I plan to call her.'],
+      ['Give the time', 'Present tense with a time word.', 'The show is about to start.', 'The show starts in a minute.'],
+      ['Use an imperative', 'For commands with “be.”', 'Be careful.', 'Watch your step.'],
+    ],
+  },
+  watch: {
+    about: 'Seems, becomes, and remains follow the letter of E-Prime but can carry the same labeling. “He remains a failure” makes the claim “he is a failure.” These marks appear only when the stand-in option is on and never count as violations.',
+    alts: [
+      ['Look for a hidden label', 'If a noun follows, you may have an identity claim.', 'She became a burden.', 'Caring for her took most of my evenings.'],
+      ['Claim your perception', 'Replace seems with what you think or see.', 'It seems pointless.', 'I do not see the point.'],
+      ['Describe the ongoing state', 'Say what continues and why.', 'The problem remains unsolved.', 'Nobody has solved the problem yet.'],
+      ['Leave real changes alone', 'Events of change read fine.', 'He became a manager in 2021.', 'No change needed: this reports an event.'],
+    ],
+  },
+};
+
+function renderKey() {
+  $('keyList').innerHTML = ORDER.map(c => {
+    const C = CATS[c], M = MORE[c];
+    return `<details class="kd c-${c}" id="key-${c}">
+      <summary><span class="sw"></span><span class="nm">${C.name}${C.core ? '<small>core</small>' : ''}</span>
+        <span class="pair">${C.ex[0]} → <b>${C.ex[1]}</b></span><span class="chev" aria-hidden="true">›</span></summary>
+      <div class="kd-body">
+        <p>${M.about}</p>
+        <h4>Ways to rewrite it</h4>
+        <ul class="alts">${M.alts.map(a => `<li><span class="how">${a[0]} <span>· ${a[1]}</span></span><span class="ba"><s>${a[2]}</s> → ${a[3]}</span></li>`).join('')}</ul>
+        <button type="button" class="btn kd-close">Close</button>
+      </div>
+    </details>`;
+  }).join('');
+  $('keyList').addEventListener('click', e => {
+    const b = e.target.closest('.kd-close'); if (!b) return;
+    const d = b.closest('details'); d.open = false; d.querySelector('summary').focus();
+  });
+}
+function openKey(c) {
+  const d = $('key-' + c); if (!d) return;
+  d.open = true;
+  d.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  d.classList.add('flash'); setTimeout(() => d.classList.remove('flash'), 1400);
+}
+renderKey();
+$('helpBtn').onclick = () => $('about').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+</script>
+</body>
+</html>
